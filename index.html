@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paisa Roast: an expense tracker that roasts you</title>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--fire:#ff5a36;--ink:#17110e;--paper:#fff7ee;--sun:#ffc933;--mint:#2bb673}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fire);font-family:"DM Sans",system-ui,sans-serif;color:var(--ink);padding:18px;display:flex;justify-content:center}
+main{width:100%;max-width:560px}
+h1{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;color:var(--paper);font-size:clamp(2.2rem,9vw,3.4rem);margin:6px 0 2px;line-height:1;text-shadow:3px 3px 0 var(--ink)}
+.sub{color:var(--paper);font-weight:700;margin:0 0 16px}
+.box{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:5px 5px 0 var(--ink)}
+label{font-weight:700;font-size:.9rem}
+input,select{width:100%;padding:11px;border:2px solid var(--ink);border-radius:10px;font:700 1rem "DM Sans",sans-serif;background:#fff;margin:4px 0 10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font-family:"Bowlby One",Impact,sans-serif;font-size:1rem;background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:12px 18px;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+button:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.roast{background:var(--ink);color:var(--sun);border-radius:12px;padding:14px;font-weight:700;font-size:1.1rem;min-height:56px}
+.roast.pop{animation:pop .3s}
+@keyframes pop{from{transform:scale(.94) rotate(-1deg)}to{transform:none}}
+.meter{height:26px;border:3px solid var(--ink);border-radius:13px;background:#fff;overflow:hidden;margin:8px 0}
+.meter i{display:block;height:100%;width:0;background:var(--mint);transition:width .4s,background .4s}
+.stat{display:flex;justify-content:space-between;font-weight:700}
+.title{font-family:"Bowlby One",sans-serif;font-size:1.5rem;margin:4px 0}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-top:2px dashed var(--ink)}
+li:first-child{border-top:0}
+li small{display:block;font-weight:500;opacity:.8}
+li button{font-size:.8rem;padding:4px 9px;box-shadow:2px 2px 0 var(--ink)}
+@media (prefers-reduced-motion:reduce){.roast.pop{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Paisa Roast</h1>
+  <p class="sub">Track your spending. Get roasted for it. 🔥</p>
+
+  <div class="box">
+    <label for="budget">Monthly budget (PKR)</label>
+    <input id="budget" type="number" min="0" value="30000" inputmode="numeric">
+    <div class="two">
+      <div><label for="name">What did you buy?</label><input id="name" placeholder="e.g. Biryani"></div>
+      <div><label for="amt">Amount (PKR)</label><input id="amt" type="number" min="1" inputmode="numeric" placeholder="800"></div>
+    </div>
+    <label for="cat">Category</label>
+    <select id="cat"><option>Food</option><option>Chai/Coffee</option><option>Shopping</option><option>Transport</option><option>Subscriptions</option><option>Other</option></select>
+    <button id="add">Spend and get roasted</button>
+  </div>
+
+  <div class="roast" id="roast" aria-live="polite">Add an expense. I'm warmed up and ready.</div>
+
+  <div class="box" style="margin-top:14px">
+    <div class="title" id="persona">Spender Level: Unknown</div>
+    <div class="stat"><span id="spent">Rs 0 spent</span><span id="pct">0%</span></div>
+    <div class="meter"><i id="bar"></i></div>
+    <div id="verdict" style="font-weight:700"></div>
+    <div style="margin-top:12px"><button id="summary">Roast my month</button></div>
+  </div>
+
+  <div class="box"><ul id="list"></ul><div id="empty">No expenses yet. Suspiciously clean.</div></div>
+</main>
+<script>
+const R={
+"Food":["{n} for Rs {a}? Your wallet just filed a complaint.","Rs {a} on {n}. The biryani wins again, your savings lose again.","Bhai, {n} was not a need. It was an emotion. Rs {a} emotion.","Rs {a} gone. Even the leftovers feel guilty."],
+"Chai/Coffee":["Rs {a} on {n}? That's not chai, that's a subscription to bad decisions.","{n}: Rs {a}. Caffeine is not a personality.","Your blood type is now {n} and your balance is sad."],
+"Shopping":["Rs {a} on {n}? Daraz sends its thanks and a thank-you note to your landlord.","{n} was 'on sale', and so is your bank balance now.","Rs {a}. You didn't need {n}. You needed a hug."],
+"Transport":["Rs {a} on {n}. You could've walked. Your legs are free.","{n}: Rs {a}. The rider knows your home better than your relatives.","Rs {a} to move 3 km. Revolutionary."],
+"Subscriptions":["Rs {a} on {n}? You haven't opened it since 2024.","{n} bills you monthly and you still say 'I'll use it'.","Rs {a} for {n}. A subscription is just a slow leak."],
+"Other":["Rs {a} on {n}? I don't know what it is and neither do you.","{n}: Rs {a}. Mystery spending. Detective work needed.","Rs {a} vanished into {n}. Classic."]};
+const BIG=["Rs {a}?! That's not an expense, that's a plot twist.","Rs {a} on {n}. Please sit down and drink water.","Call your future self. Apologize. Rs {a} on {n}."];
+const PERSONA={"Food":"Biryani Baron","Chai/Coffee":"Chai Chancellor","Shopping":"Daraz Duke","Transport":"Rider Royalty","Subscriptions":"Subscription Sultan","Other":"Mystery Spender"};
+const $=id=>document.getElementById(id);
+let items=[];
+try{items=JSON.parse(localStorage.getItem("pr_items")||"[]");$("budget").value=localStorage.getItem("pr_budget")||30000}catch(e){}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const fill=(t,e)=>t.replace(/{n}/g,e.name).replace(/{a}/g,e.amt.toLocaleString());
+const save=()=>{try{localStorage.setItem("pr_items",JSON.stringify(items));localStorage.setItem("pr_budget",$("budget").value)}catch(e){}};
+function say(t){const r=$("roast");r.textContent=t;r.classList.remove("pop");void r.offsetWidth;r.classList.add("pop")}
+function totals(){const t={};let s=0;items.forEach(i=>{t[i.cat]=(t[i.cat]||0)+i.amt;s+=i.amt});return{t,s}}
+function render(){
+  const {t,s}=totals(),b=Math.max(1,+$("budget").value||1),p=Math.round(s/b*100);
+  $("spent").textContent="Rs "+s.toLocaleString()+" spent of "+b.toLocaleString();
+  $("pct").textContent=p+"%";
+  const bar=$("bar");bar.style.width=Math.min(p,100)+"%";bar.style.background=p<60?"#2bb673":p<90?"#ffc933":"#e5262b";
+  $("verdict").textContent=!items.length?"":p<50?"Suspiciously responsible. Who are you?":p<90?"Walking a tightrope. Don't look down.":p<=100?"One chai away from disaster.":"Bankrupt energy. Eat at home.";
+  const top=Object.keys(t).sort((a,b)=>t[b]-t[a])[0];
+  $("persona").textContent="Spender Level: "+(top?PERSONA[top]:"Unknown");
+  $("empty").style.display=items.length?"none":"block";
+  $("list").innerHTML="";
+  items.slice().reverse().forEach(i=>{
+    const li=document.createElement("li");
+    li.innerHTML="<span><b></b><small></small></span><span><b></b> <button aria-label='Delete'>✕</button></span>";
+    li.querySelectorAll("b")[0].textContent=i.name;
+    li.querySelector("small").textContent=i.cat;
+    li.querySelectorAll("b")[1].textContent="Rs "+i.amt.toLocaleString();
+    li.querySelector("button").onclick=()=>{items=items.filter(x=>x!==i);save();render()};
+    $("list").appendChild(li);
+  });
+}
+$("add").onclick=()=>{
+  const name=$("name").value.trim(),amt=Math.round(+$("amt").value);
+  if(!name||!amt||amt<1){say("Empty expense? Even I can't roast air. Fill both boxes.");return}
+  const e={name,amt,cat:$("cat").value};items.push(e);save();
+  say(fill(amt>=5000?pick(BIG):pick(R[e.cat]),e));
+  $("name").value="";$("amt").value="";render();
+};
+$("summary").onclick=()=>{
+  if(!items.length){say("No spending to roast. Boring. Go buy a samosa.");return}
+  const {t,s}=totals(),top=Object.keys(t).sort((a,b)=>t[b]-t[a])[0];
+  const share=Math.round(t[top]/s*100);
+  say(`You spent Rs ${s.toLocaleString()}. ${share}% of it went to ${top}. You are officially the ${PERSONA[top]}. Your wallet requests a restraining order.`);
+};
+$("budget").oninput=()=>{save();render()};
+render();
+</script>
+</body>
+</html>
