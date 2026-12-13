@@ -1,5 +1,7 @@
 # 🔥 Paisa Roast
 
+🌐 **Live Demo:** https://precious-mooncake-d53ce4.netlify.app
+
 **Challenge #02: Boring Is Dead (Aenox)**
 
 Tracking money is boring. Paisa Roast is an expense tracker that roasts you every time you spend.
